@@ -115,7 +115,9 @@ Standard output of a low triangular distance matrix.
     jsdiv : Jensen-Shannon Divergence (default)  
     jsdist : Jensen-Shannon Distance = sqrt(Jensen-Shannon Divergence)  
     jacc : Jaccord Distance, which account a number of shared features but not their frequencies  
-    kls : Symmetrized relative entropy; Kullback-Leibler (KL)
+    kls : Symmetrized relative entropy; Kullback-Leibler (KL); apply pseudonumber to calculate in absence of matching features.
+    cosd : Cosine Dissimilarity
+    held : Hellinger Distance
 
     (Experimental)  
     jsda : Size-weighted Jensen-Shannon Divergence  
