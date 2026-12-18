@@ -133,7 +133,8 @@ void read_binary_block(
 }
 
 
-void JSD_divergence(string &p_key
+void JSD_divergence( //jsdiv
+    string &p_key
     , string &q_key
     , double &p_value
     , double &q_value
@@ -171,7 +172,7 @@ void JSD_divergence(string &p_key
 }
 
 
-void JSD_divergence_size_adjustment(
+void JSD_divergence_size_adjustment( //jsda
     string &p_key
     , string &q_key
     , double &p_value
@@ -188,11 +189,8 @@ void JSD_divergence_size_adjustment(
 
     if ((p_key > q_key && q_value!=0) || p_value==0) ///add q_value
     {
-        //Hq-=q_value * log(q_value) / log(2);
-        //Hm-=q_value * log(q_vratio * q_value) / log(2); ///p_value==0
-
-        Hq-=q_value * log2(q_value);
-        Hm-=q_vratio * q_value * log2(q_vratio * q_value); ///p_value==0
+        Hq-=q_value * log2(q_value); //apply weight once at the last step to reduce computation
+        Hm-=q_vratio * q_value * log2(q_vratio * q_value);
 
         q_value=0;
         
@@ -200,10 +198,7 @@ void JSD_divergence_size_adjustment(
 
     } else if ((p_key < q_key && p_value!=0) || q_value==0) ///add p_value
     {
-        //Hp-=p_value * log(p_value) / log(2);
-        //Hm-=p_value * log( p_vratio * p_value) / log(2); ///q_value==0
-
-        Hp-=p_value * log2(p_value);
+        Hp-=p_value * log2(p_value); //apply weight once at the last step to reduce computation
         Hm-=p_vratio * p_value * log2(p_vratio * p_value);
 
         p_value=0;
@@ -212,20 +207,15 @@ void JSD_divergence_size_adjustment(
 
     } else if (p_key==q_key && p_value!=0 && q_value!=0) ///p_key==q_key neither values are 0
     {
-        //Hm-=(p_value + q_value) * log(0.5 * (p_value + q_value)) / log(2);
-        //Hm-=( (p_vratio * p_value) + (q_vratio * q_value) ) * log( (p_vratio * p_value) + (q_vratio * q_value) ) / log(2);
-
         Hm-=( (p_vratio * p_value) + (q_vratio * q_value) ) * log2( (p_vratio * p_value) + (q_vratio * q_value) );
-
-        Hp-=p_value * log2(p_value);
-        Hq-=q_value * log2(q_value);
+        Hp-=p_value * log2(p_value); //apply weight once at the last step to reduce computation
+        Hq-=q_value * log2(q_value); //apply weight once at the last step to reduce computation
 
         p_value=0;
         q_value=0;
         
         //p_cnt+=1.0;
         //q_cnt+=1.0;
-
     }
 
 }
@@ -233,7 +223,8 @@ void JSD_divergence_size_adjustment(
 
 ///Kullback-Leibler distance. symmetrized relative entropy: ( KL(A||B) + KL(B||A) ) / 2
 // by definition KL cannot handle if P(i) or Q(i) is 0 inside log, for instance, log2(P(i)) or log2(Q(i))
-void KL_distance(string &p_key
+void KL_distance( //kls
+    string &p_key
     , string &q_key
     , double &p_value
     , double &q_value
@@ -280,7 +271,8 @@ void KL_distance(string &p_key
 
 
 ///Jaccard distance: 1 - ( n(intersection set) / n(union set) )
-void JACCARD_distance(string &p_key
+void JACCARD_distance( //jacc
+    string &p_key
     , string &q_key
     , double &p_value
     , double &q_value
@@ -313,6 +305,80 @@ void JACCARD_distance(string &p_key
 
 }
 
+
+//cos similarity is not metric (only directionality matters)
+void Cosine_similarity( //cosd
+    string &p_key
+    , string &q_key
+    , double &p_value
+    , double &q_value
+    , double &Hp
+    , double &Hq
+    , double &Hm
+    )
+{
+
+    if ((p_key > q_key && q_value!=0) || p_value==0) ///add q_value
+    {
+        Hq+=pow(q_value, 2);
+        //Hm-=(q_value*0)
+
+        q_value=0;
+
+    } else if ((p_key < q_key && p_value!=0) || q_value==0) ///add p_value
+    {
+        Hp+=pow(p_value, 2);
+        //Hm-=(p_value*0)
+
+        p_value=0;
+
+    } else if (p_key==q_key && p_value!=0 && q_value!=0) ///p_key==q_key neither values are 0
+    {
+        Hm+=(p_value * q_value);
+        Hq+=pow(q_value, 2);
+        Hp+=pow(p_value, 2);
+
+        p_value=0;
+        q_value=0;
+
+    }
+
+}
+
+
+
+
+//cos similarity is not metric (only directionality matters)
+void Hellinger_distance(
+    string &p_key
+    , string &q_key
+    , double &p_value
+    , double &q_value
+    , double &Hp
+    , double &Hq
+    , double &Hm
+    )
+{
+
+    if ((p_key > q_key && q_value!=0) || p_value==0) ///add q_value
+    {
+        Hq+=q_value;
+        q_value=0;
+
+    } else if ((p_key < q_key && p_value!=0) || q_value==0) ///add p_value
+    {
+        Hp+=p_value;
+        p_value=0;
+
+    } else if (p_key==q_key && p_value!=0 && q_value!=0) ///p_key==q_key neither values are 0
+    {
+        Hm+=pow(sqrt(p_value) * sqrt(q_value), 2);
+        p_value=0;
+        q_value=0;
+
+    }
+
+}
 
 
 double calculate_distance(string p_path, string q_f_buf
@@ -428,7 +494,15 @@ double calculate_distance(string p_path, string q_f_buf
             {
                 KL_distance(p_key, q_key, p_value, q_value, Hp, Hq, Hm);
 
+            } else if (distance_type=="cosd")
+            {
+                Cosine_similarity(p_key, q_key, p_value, q_value, Hp, Hq, Hm);
+
+            } else if (distance_type=="held")
+            {
+                Hellinger_distance(p_key, q_key, p_value, q_value, Hp, Hq, Hm);
             }
+
 
         }
     }
@@ -469,7 +543,17 @@ double calculate_distance(string p_path, string q_f_buf
     {
         r_value = 0.5*(Hm - Hp - Hq); //[0, x) lower bounded
 
+    } else if (distance_type=="cosd") //cosine dissimilarity; non-metric
+    {
+        r_value = 1 - (Hm / (sqrt(Hp)*sqrt(Hq))); //[0,1] bound, nom-negative; convert cosine similarity to dissimilarity
+
+    } else if (distance_type=="held") //hellinger distance; metric
+    {
+        r_value = sqrt(Hp + Hq + Hm) / sqrt(2); //[0,1] bound, non-negative; Hellinger distance = sqrt( sum( (sqrt(p) - sqrt(q))^2 ) / sqrt(2))
+        // omitting divide by sqrt(2) result in [0, sqrt(2)] bound, but still non-negative; sqrt(2) is about 1.414
+
     }
+
 
 	return r_value;
 
@@ -559,9 +643,7 @@ void print_value_vector_str(
 
     free(stream_buf);
 
-
-    cout << output_stream.str(); ///output a matrix
-
+    
     if (output_file_path!="")
     {
         ofstream output_f(output_file_path.c_str(), ios::out|ios::trunc); //trunc: overwrite existing file; out: write to file
@@ -825,7 +907,7 @@ void show_help()
 {
     cout << "Usage: [option] [load_paths] > [save_path (standard output)]\n";
     cout << "--help | -h, show help\n";
-    cout << "--version | -v, show help\n";
+    cout << "--version | -v, show version information\n";
     cout << "--thread | -t [int], set number of threads (default = 5)\n";
     cout << "--reserved | -r [path], input reserved distance matrix\n";
     cout << "--symmetric | -s, output a symmetric matrix; default is a low triangular matrix\n";
@@ -838,7 +920,9 @@ void show_help()
     cout << "\tjsdiv : Jensen-Shannon Divergence (JS divergence)\n";
     cout << "\tjsdist: Jensen-Shannon Distance (JS distance = square_root(JS divergence))\n";
     cout << "\tjacc : Jaccard Distance\n";
-    
+    cout << "\tcosd : Cosine Dissimilarity (1.0 - cosine similarity; cosine similarity = 1.0 means exactly same)\n";
+    cout << "\theld : Hellinger Distance\n";
+
     // https://stats.stackexchange.com/questions/97938/calculate-the-kullback-leibler-divergence-in-practice
     cout << "\tkls : Symmetrized (Kullback-Leibler) relative entropy; [0, inf)\n";
     cout << "\t\tKL assumes (P(i) or Q(i) !=0 or 1) and cannot define 0 probability\n";
@@ -854,7 +938,7 @@ void show_help()
 
 void show_profile()
 {
-    cout << "JSD distance calculate; 2v.4.0\n";
+    cout << "JSD distance calculate; 2v.4.2\n";
     cout << "Value presentation: a point below 8 decimal places (%.8g)\n";
     cout << "Code by JaeJin Choi; https://github.com/jaejinchoi/FFP\n";
     // cout << "Compile; g++ -std=c++11 -pthread -o (output) (this script) -lz\n";
@@ -882,11 +966,13 @@ int main(int argc, char** argv)
     ///check supported distance_type
     string distance_type="jsdiv"; //default is jsd : js-divergence. using string form
     vector<string> able_distance_type = {
-        "jsdiv" //JS-divergence
-        , "jsdist" //JS-distance
-        , "jacc" //Jaccard
-        , "jsda" //JS-divergence weighted (experimental)
+        "jsdiv" //JS-divergence; non-metric
+        , "jsdist" //JS-distance; metric
+        , "jacc" //Jaccard; metric
+        , "jsda" //JS-divergence weighted (experimental); non-metric
         , "kls" //KL relative entropy symmetrized
+        , "cosd" // cosine dissimilarity; non-metric
+        , "held" // Hellinger distance; metric
         };
 
     //using getopt_long (requires struct defining long form options)
